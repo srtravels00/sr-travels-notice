@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>এস আর ট্রাভেলস - অফিসিয়াল নোটিশ বোর্ড</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Font: Hind Siliguri for crisp Bengali typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Tone.js for clean chime notification sounds without external audio files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        bengali: ['"Hind Siliguri"', 'sans-serif'],
+                    },
+                    colors: {
+                        srblue: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            800: '#1e3a8a',
+                            900: '#0f2557',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        
+        /* Custom scrollbar for clean desktop look */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Subtle pulse animation for critical alerts */
+        @keyframes pulse-border {
+            0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+            50% { border-color: #dc2626; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+        }
+        .critical-card {
+            animation: pulse-border 2.5s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Corporate Header -->
+    <header class="bg-gradient-to-r from-srblue-900 via-srblue-800 to-srblue-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between py-3 gap-3">
+                <!-- Brand & Title -->
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-amber-400 text-srblue-900 flex items-center justify-center shadow-md font-bold text-xl flex-shrink-0">
+                            <i class="fa-solid fa-bus"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-bold leading-tight tracking-wide flex items-center gap-2">
+                                এস আর ট্রাভেলস
+                                <span class="text-xs font-medium bg-amber-400/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full">অফিসিয়াল নোটিশ বোর্ড</span>
+                            </h1>
+                            <p class="text-xs sm:text-sm text-blue-200 flex items-center gap-2">
+                                <span id="connectionDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+                                <span id="connectionText">লাইভ সংযোগ সচল (রিয়েল-টাইম)</span>
+                                <span class="hidden md:inline text-blue-300/70">|</span>
+                                <span id="liveClock" class="hidden md:inline font-medium text-blue-100"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Notifications & Role Switch -->
+                <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 w-full sm:w-auto">
+                    <!-- Desktop Notification Toggle -->
+                    <button id="btnDesktopNotif" onclick="toggleDesktopNotification()" class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer" title="নতুন মেসেজ এলে ডেস্কটপ পপ-আপ নোটিফিকেশন দেখাবে">
+                        <i class="fa-regular fa-bell text-amber-300"></i>
+                        <span id="notifStatusText">ডেস্কটপ নোটিফিকেশন চালু করুন</span>
+                    </button>
+
+                    <!-- Sound Alert Toggle -->
+                    <button id="btnSoundAlert" onclick="toggleSoundAlert()" class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 transition cursor-pointer" title="নতুন মেসেজ এলে সাউন্ড বাজবে">
+                        <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+                        <span id="soundStatusText">সাউন্ড চালু</span>
+                    </button>
+
+                    <!-- Role Toggle / Admin Login -->
+                    <button id="btnRoleToggle" onclick="openRoleModal()" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 hover:bg-amber-300 text-srblue-900 shadow transition cursor-pointer">
+                        <i id="roleIcon" class="fa-solid fa-shield-halved"></i>
+                        <span id="roleBtnText">অ্যাডমিন প্যানেল</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Toast Message Box (replaces alert()) -->
+        <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+        <!-- Mode Indicator Banner -->
+        <div id="adminBanner" class="hidden mb-6 bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-amber-400 text-srblue-900 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-user-tie text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-slate-800 text-base">অ্যাডমিন মোড সক্রিয় রয়েছে</h2>
+                    <p class="text-sm text-slate-600">আপনি এখন সকল ব্রাঞ্চ অফিসে নতুন নোটিশ, ছবি বা ফাইলের লিংক পাঠাতে, পিন করতে অথবা মুছে ফেলতে পারবেন।</p>
+                </div>
+            </div>
+            <button onclick="logoutAdmin()" class="px-4 py-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-xl text-sm font-semibold transition flex items-center gap-2 flex-shrink-0 cursor-pointer">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                ব্রাঞ্চ ভিউতে ফিরুন
+            </button>
+        </div>
+
+        <!-- Layout Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Admin Composer (Visible ONLY in Admin Mode) -->
+            <section id="adminComposerPanel" class="hidden lg:col-span-5 xl:col-span-4 bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden sticky top-24">
+                <div class="bg-srblue-800 text-white px-5 py-4 flex items-center justify-between">
+                    <h2 class="font-bold text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane text-amber-400"></i>
+                        নতুন নোটিশ পাঠান
+                    </h2>
+                    <span class="text-xs bg-white/15 px-2.5 py-1 rounded-full">ওয়ান-ওয়ে ব্রডকাস্ট</span>
+                </div>
+
+                <form id="noticeForm" onsubmit="handleSendMessage(event)" class="p-5 space-y-4">
+                    <!-- Title Input -->
+                    <div>
+                        <label for="msgTitle" class="block text-sm font-semibold text-slate-700 mb-1">নোটিশের শিরোনাম <span class="text-red-500">*</span></label>
+                        <input type="text" id="msgTitle" required placeholder="যেমন: আজকের বাসের সময়সূচি পরিবর্তন" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-srblue-600 focus:ring-2 focus:ring-srblue-100 outline-none text-sm transition">
+                    </div>
+
+                    <!-- Priority & Target Branch Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="msgPriority" class="block text-sm font-semibold text-slate-700 mb-1">গুরুত্ব (Priority)</label>
+                            <select id="msgPriority" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-srblue-600 focus:ring-2 focus:ring-srblue-100 outline-none text-sm bg-white">
+                                <option value="normal">সাধারণ (Normal)</option>
+                                <option value="urgent">জরুরি (Urgent)</option>
+                                <option value="critical">খুব জরুরি (Critical)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="msgBranch" class="block text-sm font-semibold text-slate-700 mb-1">টার্গেট ব্রাঞ্চ</label>
+                            <select id="msgBranch" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-srblue-600 focus:ring-2 focus:ring-srblue-100 outline-none text-sm bg-white">
+                                <option value="সকল ব্রাঞ্চ">সকল ব্রাঞ্চ (All)</option>
+                                <option value="গাবতলী">গাবতলী</option>
+                                <option value="কল্যাণপুর">কল্যাণপুর</option>
+                                <option value="বগুড়া">বগুড়া</option>
+                                <option value="রংপুর">রংপুর</option>
+                                <option value="দিনাজপুর">দিনাজপুর</option>
+                                <option value="নওগাঁ">নওগাঁ</option>
+                                <option value="গাইবান্ধা">গাইবান্ধা</option>
+                                <option value="লালমনিরহাট">লালমনিরহাট</option>
+                                <option value="বুড়িমারী">বুড়িমারী</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Message Body -->
+                    <div>
+                        <label for="msgBody" class="block text-sm font-semibold text-slate-700 mb-1">বিস্তারিত বার্তা <span class="text-red-500">*</span></label>
+                        <textarea id="msgBody" rows="4" required placeholder="ব্রাঞ্চ অফিসগুলোর জন্য বিস্তারিত নির্দেশনা বা মেসেজ এখানে লিখুন..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-srblue-600 focus:ring-2 focus:ring-srblue-100 outline-none text-sm transition resize-y"></textarea>
+                    </div>
+
+                    <!-- Image Attachment (Compressed Base64 OR URL) -->
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                        <label class="block text-sm font-semibold text-slate-700 flex items-center gap-2">
+                            <i class="fa-regular fa-image text-srblue-600"></i>
+                            ছবি সংযুক্ত করুন (ঐচ্ছিক - ১০০% ফ্রি)
+                        </label>
+                        
+                        <div class="flex flex-col gap-2">
+                            <input type="file" id="msgImageFile" accept="image/*" onchange="handleImageFileSelect(event)" class="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-srblue-100 file:text-srblue-800 hover:file:bg-srblue-200 cursor-pointer">
+                            <div class="text-center text-xs text-slate-400">অথবা</div>
+                            <input type="url" id="msgImageUrl" oninput="clearFileIfUrlEntered()" placeholder="ছবির সরাসরি লিংক (URL) পেস্ট করুন" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-srblue-600 outline-none text-xs bg-white">
+                        </div>
+
+                        <!-- Image Preview -->
+                        <div id="composerImagePreviewWrap" class="hidden relative mt-2 rounded-lg overflow-hidden border border-slate-300 bg-white">
+                            <img id="composerImagePreview" src="" alt="Preview" class="w-full h-36 object-contain bg-slate-100">
+                            <button type="button" onclick="clearSelectedImage()" class="absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow cursor-pointer">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                            <p id="imageSizeInfo" class="text-[11px] text-slate-500 px-2 py-1 bg-slate-50 border-t border-slate-200"></p>
+                        </div>
+                    </div>
+
+                    <!-- Document / Google Drive File Link -->
+                    <div>
+                        <label for="msgFileUrl" class="block text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-file-pdf text-red-500"></i>
+                            ফাইল / ডকুমেন্ট লিংক (ঐচ্ছিক)
+                        </label>
+                        <input type="url" id="msgFileUrl" placeholder="Google Drive বা PDF ফাইলের লিংক দিন" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-srblue-600 focus:ring-2 focus:ring-srblue-100 outline-none text-sm transition">
+                    </div>
+
+                    <!-- Pin Checkbox -->
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+                        <input type="checkbox" id="msgPinned" class="w-4 h-4 text-srblue-600 rounded border-slate-300 focus:ring-srblue-500">
+                        <span class="text-sm font-medium text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-thumbtack text-amber-500"></i>
+                            এই নোটিশটি উপরে পিন (Pin) করে রাখুন
+                        </span>
+                    </label>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="btnSendNotice" class="w-full py-3 px-4 bg-srblue-700 hover:bg-srblue-800 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-base cursor-pointer">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>মেসেজ পাঠান</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right Column: Branch View / Live Notice Feed -->
+            <section id="feedSection" class="lg:col-span-12 space-y-5">
+                
+                <!-- Filter & Search Bar -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                    <!-- Search Input -->
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="searchInput" oninput="renderMessages()" placeholder="নোটিশ খুঁজুন (শিরোনাম, বার্তা বা ব্রাঞ্চের নাম)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-srblue-600 focus:ring-2 focus:ring-srblue-100 outline-none text-sm transition">
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filterPriority" onchange="renderMessages()" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-srblue-600 outline-none text-sm font-medium text-slate-700 cursor-pointer">
+                            <option value="all">সকল গুরুত্ব (All)</option>
+                            <option value="critical">শুধু খুব জরুরি</option>
+                            <option value="urgent">শুধু জরুরি</option>
+                            <option value="normal">শুধু সাধারণ</option>
+                        </select>
+
+                        <select id="filterBranch" onchange="renderMessages()" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-srblue-600 outline-none text-sm font-medium text-slate-700 cursor-pointer">
+                            <option value="all">সকল ব্রাঞ্চ</option>
+                            <option value="সকল ব্রাঞ্চ">সবার জন্য নোটিশ</option>
+                            <option value="গাবতলী">গাবতলী</option>
+                            <option value="কল্যাণপুর">কল্যাণপুর</option>
+                            <option value="বগুড়া">বগুড়া</option>
+                            <option value="রংপুর">রংপুর</option>
+                            <option value="দিনাজপুর">দিনাজপুর</option>
+                            <option value="নওগাঁ">নওগাঁ</option>
+                            <option value="গাইবান্ধা">গাইবান্ধা</option>
+                            <option value="লালমনিরহাট">লালমনিরহাট</option>
+                            <option value="বুড়িমারী">বুড়িমারী</option>
+                        </select>
+
+                        <div class="px-3 py-2 rounded-xl bg-srblue-50 text-srblue-800 border border-srblue-100 text-xs sm:text-sm font-semibold whitespace-nowrap">
+                            মোট নোটিশ: <span id="noticeCount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages List Container -->
+                <div id="messagesContainer" class="space-y-4">
+                    <!-- Loading Skeleton -->
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm">
+                        <div class="inline-block animate-spin rounded-full h-9 w-9 border-4 border-srblue-200 border-t-srblue-700 mb-3"></div>
+                        <p class="text-slate-600 font-medium">নোটিশ বোর্ড লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; ২০২৬ <strong class="text-srblue-900">এস আর ট্রাভেলস (প্রাঃ) লিমিটেড</strong> — সর্বস্বত্ব সংরক্ষিত।</p>
+            <p>ওয়ান-ওয়ে অফিসিয়াল ব্রডকাস্ট সিস্টেম (শুধুমাত্র অ্যাডমিন মেসেজ পাঠাতে পারবেন)</p>
+        </div>
+    </footer>
+
+    <!-- Admin Login Modal -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-srblue-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-amber-400"></i>
+                    অ্যাডমিন প্যানেল লগইন
+                </h3>
+                <button onclick="closeLoginModal()" class="text-blue-200 hover:text-white text-xl cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                <p class="text-sm text-slate-600">
+                    মেসেজ পাঠানো, পিন করা অথবা ডিলিট করার জন্য অ্যাডমিন পাসওয়ার্ড দিন। ব্রাঞ্চ অফিসের কর্মীরা শুধু নোটিশ দেখতে পারবেন।
+                </p>
+                <div>
+                    <label for="adminPasswordInput" class="block text-sm font-semibold text-slate-700 mb-1">অ্যাডমিন পাসওয়ার্ড</label>
+                    <input type="password" id="adminPasswordInput" required placeholder="পাসওয়ার্ড লিখুন" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-srblue-600 focus:ring-2 focus:ring-srblue-100 outline-none text-base">
+                    <p class="text-xs text-slate-400 mt-1.5">ডিফল্ট পাসওয়ার্ড: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-semibold">sr1234</code> (কোডের ভেতর থেকে পরিবর্তন করতে পারবেন)</p>
+                </div>
+                <p id="loginError" class="hidden text-sm text-red-600 font-medium bg-red-50 px-3 py-2 rounded-lg border border-red-200">
+                    পাসওয়ার্ড সঠিক নয়! অনুগ্রহ করে আবার চেষ্টা করুন।
+                </p>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeLoginModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm cursor-pointer">বাতিল</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-srblue-700 hover:bg-srblue-800 text-white font-bold text-sm shadow cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        লগইন করুন
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Image Lightbox Zoom Modal -->
+    <div id="imageModal" onclick="closeImageModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out">
+        <button onclick="closeImageModal()" class="absolute top-4 right-4 bg-white/15 hover:bg-white/30 text-white w-10 h-10 rounded-full flex items-center justify-center text-xl cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img id="modalZoomImage" src="" alt="Full Size" onclick="event.stopPropagation()" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl object-contain cursor-default">
+    </div>
+
+    <!-- Delete Confirmation Modal (replaces confirm()) -->
+    <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+            <div class="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-2xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">নোটিশটি মুছে ফেলবেন?</h3>
+                <p class="text-sm text-slate-600 mt-1">মুছে ফেললে সকল ব্রাঞ্চ অফিসের নোটিশ বোর্ড থেকেও এটি চিরতরে চলে যাবে।</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button onclick="closeDeleteModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm cursor-pointer">বাতিল</button>
+                <button id="btnConfirmDelete" onclick="confirmDeleteNotice()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow cursor-pointer">হ্যাঁ, মুছে ফেলুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // কনফিগারেশন (অ্যাডমিন পাসওয়ার্ড এখান থেকে পরিবর্তন করুন)
+        // ==========================================
+        const ADMIN_PASSWORD = "sr1234"; 
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sr-travels-default';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const noticesCollection = collection(db, 'artifacts', appId, 'public', 'data', 'sr_notices');
+
+        // Application State
+        let currentUser = null;
+        let isAdmin = false;
+        let allNotices = [];
+        let isInitialLoad = true;
+        let soundEnabled = true;
+        let desktopNotifEnabled = (typeof Notification !== 'undefined' && Notification.permission === 'granted');
+        let selectedImageBase64 = "";
+        let pendingDeleteId = null;
+
+        // ==========================================
+        // Live Clock in Header
+        // ==========================================
+        function updateClock() {
+            const now = new Date();
+            const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            document.getElementById('liveClock').textContent = now.toLocaleString('bn-BD', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Update Notification Button UI on load
+        function refreshNotifButtonUI() {
+            const btn = document.getElementById('btnDesktopNotif');
+            const text = document.getElementById('notifStatusText');
+            if (desktopNotifEnabled) {
+                btn.className = "flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 transition cursor-pointer";
+                text.textContent = "ডেস্কটপ নোটিফিকেশন চালু";
+            } else {
+                btn.className = "flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer";
+                text.textContent = "ডেস্কটপ নোটিফিকেশন চালু করুন";
+            }
+        }
+        refreshNotifButtonUI();
+
+        // ==========================================
+        // Authentication & Real-time Firestore Listener
+        // ==========================================
+        async function initApp() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                startRealtimeListener();
+            } catch (error) {
+                console.error("Firebase Auth Error:", error);
+                document.getElementById('connectionDot').className = "w-2 h-2 rounded-full bg-red-500 inline-block";
+                document.getElementById('connectionText').textContent = "সংযোগ বিচ্ছিন্ন";
+                showToast("সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি।", "error");
+            }
+        }
+
+        function startRealtimeListener() {
+            if (!currentUser) return;
+
+            onSnapshot(noticesCollection, (snapshot) => {
+                const fetched = [];
+                snapshot.forEach((docSnap) => {
+                    fetched.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Sort in memory: Pinned first, then newest first
+                fetched.sort((a, b) => {
+                    if (a.pinned && !b.pinned) return -1;
+                    if (!a.pinned && b.pinned) return 1;
+                    return (b.createdAt || 0) - (a.createdAt || 0);
+                });
+
+                // Check for brand new incoming messages to trigger chime & popup
+                if (!isInitialLoad) {
+                    const addedDocs = snapshot.docChanges().filter(c => c.type === 'added');
+                    if (addedDocs.length > 0) {
+                        const newest = addedDocs[0].doc.data();
+                        triggerNewMessageAlert(newest);
+                    }
+                }
+
+                // If database is completely empty on first load, seed 1 clean welcome notice
+                if (isInitialLoad && fetched.length === 0) {
+                    seedInitialNotice();
+                }
+
+                allNotices = fetched;
+                isInitialLoad = false;
+                renderMessages();
+            }, (error) => {
+                console.error("Snapshot Error:", error);
+                document.getElementById('connectionDot').className = "w-2 h-2 rounded-full bg-red-500 inline-block";
+                document.getElementById('connectionText').textContent = "সংযোগে সমস্যা";
+            });
+        }
+
+        async function seedInitialNotice() {
+            try {
+                await addDoc(noticesCollection, {
+                    title: "এস আর ট্রাভেলস ডিজিটাল নোটিশ বোর্ডে স্বাগতম",
+                    body: "এখন থেকে সকল ব্রাঞ্চ অফিসের জরুরি নির্দেশনা, বাসের সময়সূচি পরিবর্তন এবং অফিসিয়াল সার্কুলার সরাসরি এই প্যানেলে রিয়েল-টাইমে দেখা যাবে। দয়া করে ব্রাউজার ট্যাবটি ওপেন রাখুন এবং উপরের 'ডেস্কটপ নোটিফিকেশন চালু করুন' বাটনে ক্লিক করে রাখুন।",
+                    priority: "normal",
+                    branch: "সকল ব্রাঞ্চ",
+                    imageUrl: "",
+                    fileUrl: "",
+                    pinned: true,
+                    createdAt: Date.now(),
+                    author: "হেড অফিস (অ্যাডমিন)"
+                });
+            } catch (e) {
+                console.error("Seed error:", e);
+            }
+        }
+
+        // ==========================================
+        // Alert Chime (Tone.js) & Desktop Notification
+        // ==========================================
+        async function playChime(priority) {
+            if (!soundEnabled) return;
+            try {
+                await Tone.start();
+                const synth = new Tone.Synth({
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.6 }
+                }).toDestination();
+
+                if (priority === 'critical') {
+                    synth.triggerAttackRelease("G5", "8n", Tone.now());
+                    synth.triggerAttackRelease("G5", "8n", Tone.now() + 0.18);
+                    synth.triggerAttackRelease("C6", "4n", Tone.now() + 0.36);
+                } else {
+                    synth.triggerAttackRelease("E5", "8n", Tone.now());
+                    synth.triggerAttackRelease("A5", "4n", Tone.now() + 0.14);
+                }
+            } catch (e) {
+                console.log("Audio chime skipped until user interaction.");
+            }
+        }
+
+        function triggerNewMessageAlert(notice) {
+            playChime(notice.priority);
+            showToast(`নতুন নোটিশ: ${notice.title}`, notice.priority === 'critical' ? 'error' : 'info');
+
+            if (desktopNotifEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                try {
+                    const n = new Notification(`এস আর ট্রাভেলস — ${notice.title}`, {
+                        body: notice.body.slice(0, 120),
+                    });
+                    n.onclick = () => window.focus();
+                } catch (e) {
+                    console.log("Desktop notification error:", e);
+                }
+            }
+        }
+
+        window.toggleDesktopNotification = async function() {
+            if (typeof Notification === 'undefined') {
+                showToast("আপনার ব্রাউজার ডেস্কটপ নোটিফিকেশন সাপোর্ট করে না।", "error");
+                return;
+            }
+            if (Notification.permission === 'granted') {
+                desktopNotifEnabled = !desktopNotifEnabled;
+                refreshNotifButtonUI();
+                showToast(desktopNotifEnabled ? "ডেস্কটপ নোটিফিকেশন চালু হয়েছে।" : "ডেস্কটপ নোটিফিকেশন বন্ধ করা হয়েছে।", "info");
+            } else {
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    desktopNotifEnabled = true;
+                    refreshNotifButtonUI();
+                    showToast("ডেস্কটপ নোটিফিকেশন সফলভাবে চালু হয়েছে!", "success");
+                } else {
+                    showToast("ব্রাউজার থেকে নোটিফিকেশনের অনুমতি দেওয়া হয়নি।", "error");
+                }
+            }
+        };
+
+        window.toggleSoundAlert = function() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btnSoundAlert');
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundStatusText');
+            if (soundEnabled) {
+                btn.className = "flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 transition cursor-pointer";
+                icon.className = "fa-solid fa-volume-high";
+                text.textContent = "সাউন্ড চালু";
+                playChime('normal');
+            } else {
+                btn.className = "flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 transition cursor-pointer";
+                icon.className = "fa-solid fa-volume-xmark";
+                text.textContent = "সাউন্ড বন্ধ";
+            }
+        };
+
+        // ==========================================
+        // Role Toggle / Admin Auth Logic
+        // ==========================================
+        window.openRoleModal = function() {
+            if (isAdmin) {
+                logoutAdmin();
+            } else {
+                document.getElementById('loginError').classList.add('hidden');
+                document.getElementById('adminPasswordInput').value = "";
+                document.getElementById('loginModal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
+            }
+        };
+
+        window.closeLoginModal = function() {
+            document.getElementById('loginModal').classList.add('hidden');
+        };
+
+        window.handleAdminLogin = function(e) {
+            e.preventDefault();
+            const entered = document.getElementById('adminPasswordInput').value.trim();
+            if (entered === ADMIN_PASSWORD) {
+                isAdmin = true;
+                closeLoginModal();
+                updateRoleUI();
+                showToast("অ্যাডমিন প্যানেলে স্বাগতম!", "success");
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        };
+
+        window.logoutAdmin = function() {
+            isAdmin = false;
+            updateRoleUI();
+            showToast("আপনি এখন ব্রাঞ্চ ভিউ (রিড-অনলি) মোডে আছেন।", "info");
+        };
+
+        function updateRoleUI() {
+            const composer = document.getElementById('adminComposerPanel');
+            const feed = document.getElementById('feedSection');
+            const banner = document.getElementById('adminBanner');
+            const roleBtnText = document.getElementById('roleBtnText');
+            const roleIcon = document.getElementById('roleIcon');
+
+            if (isAdmin) {
+                composer.classList.remove('hidden');
+                banner.classList.remove('hidden');
+                feed.className = "lg:col-span-7 xl:col-span-8 space-y-5";
+                roleBtnText.textContent = "ব্রাঞ্চ ভিউতে যান";
+                roleIcon.className = "fa-solid fa-eye";
+            } else {
+                composer.classList.add('hidden');
+                banner.classList.add('hidden');
+                feed.className = "lg:col-span-12 space-y-5";
+                roleBtnText.textContent = "অ্যাডমিন প্যানেল";
+                roleIcon.className = "fa-solid fa-shield-halved";
+            }
+            renderMessages();
+        }
+
+        // ==========================================
+        // Image Compression (Base64 for 100% Free Storage)
+        // ==========================================
+        window.handleImageFileSelect = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('msgImageUrl').value = "";
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Resize to max 900px width/height and compress JPEG so it fits safely in Firestore 1MB limit
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 900;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height && width > maxDim) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                    } else if (height > maxDim) {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    selectedImageBase64 = canvas.toDataURL('image/jpeg', 0.65);
+                    const approxKB = Math.round((selectedImageBase64.length * 3) / 4 / 1024);
+
+                    if (approxKB > 750) {
+                        showToast("ছবিটি অনেক বড়। দয়া করে ছোট ছবি ব্যবহার করুন অথবা ইমেজ লিংক দিন।", "error");
+                        clearSelectedImage();
+                        return;
+                    }
+
+                    document.getElementById('composerImagePreview').src = selectedImageBase64;
+                    document.getElementById('imageSizeInfo').textContent = `কম্প্রেসড সাইজ: প্রায় ${approxKB} KB (${width}x${height}px)`;
+                    document.getElementById('composerImagePreviewWrap').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearFileIfUrlEntered = function() {
+            const url = document.getElementById('msgImageUrl').value.trim();
+            if (url) {
+                selectedImageBase64 = "";
+                document.getElementById('msgImageFile').value = "";
+                document.getElementById('composerImagePreview').src = url;
+                document.getElementById('imageSizeInfo').textContent = "বাহ্যিক ছবির লিংক (URL)";
+                document.getElementById('composerImagePreviewWrap').classList.remove('hidden');
+            } else if (!selectedImageBase64) {
+                document.getElementById('composerImagePreviewWrap').classList.add('hidden');
+            }
+        };
+
+        window.clearSelectedImage = function() {
+            selectedImageBase64 = "";
+            document.getElementById('msgImageFile').value = "";
+            document.getElementById('msgImageUrl').value = "";
+            document.getElementById('composerImagePreviewWrap').classList.add('hidden');
+        };
+
+        // ==========================================
+        // Admin Actions: Send, Pin, Delete
+        // ==========================================
+        window.handleSendMessage = async function(e) {
+            e.preventDefault();
+            if (!isAdmin || !currentUser) return;
+
+            const title = document.getElementById('msgTitle').value.trim();
+            const body = document.getElementById('msgBody').value.trim();
+            const priority = document.getElementById('msgPriority').value;
+            const branch = document.getElementById('msgBranch').value;
+            const fileUrl = document.getElementById('msgFileUrl').value.trim();
+            const pinned = document.getElementById('msgPinned').checked;
+            const externalImgUrl = document.getElementById('msgImageUrl').value.trim();
+            const finalImage = selectedImageBase64 || externalImgUrl || "";
+
+            const btn = document.getElementById('btnSendNotice');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> পাঠানো হচ্ছে...`;
+
+            try {
+                await addDoc(noticesCollection, {
+                    title,
+                    body,
+                    priority,
+                    branch,
+                    imageUrl: finalImage,
+                    fileUrl,
+                    pinned,
+                    createdAt: Date.now(),
+                    author: "হেড অফিস (অ্যাডমিন)"
+                });
+
+                document.getElementById('noticeForm').reset();
+                clearSelectedImage();
+                showToast("নোটিশটি সকল ব্রাঞ্চ অফিসে সফলভাবে পাঠানো হয়েছে!", "success");
+            } catch (error) {
+                console.error("Send Error:", error);
+                showToast("নোটিশ পাঠাতে সমস্যা হয়েছে। আবার চেষ্টা করুন।", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>মেসেজ পাঠান</span>`;
+            }
+        };
+
+        window.togglePinNotice = async function(id, currentPinned) {
+            if (!isAdmin || !currentUser) return;
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sr_notices', id), {
+                    pinned: !currentPinned
+                });
+                showToast(!currentPinned ? "নোটিশটি উপরে পিন করা হয়েছে।" : "নোটিশটি আনপিন করা হয়েছে।", "info");
+            } catch (e) {
+                showToast("পিন পরিবর্তন করতে সমস্যা হয়েছে।", "error");
+            }
+        };
+
+        window.openDeleteModal = function(id) {
+            pendingDeleteId = id;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        };
+
+        window.closeDeleteModal = function() {
+            pendingDeleteId = null;
+            document.getElementById('deleteModal').classList.add('hidden');
+        };
+
+        window.confirmDeleteNotice = async function() {
+            if (!isAdmin || !pendingDeleteId) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sr_notices', pendingDeleteId));
+                showToast("নোটিশটি সফলভাবে মুছে ফেলা হয়েছে।", "success");
+            } catch (e) {
+                showToast("নোটিশ মুছতে সমস্যা হয়েছে।", "error");
+            } finally {
+                closeDeleteModal();
+            }
+        };
+
+        // ==========================================
+        // Rendering Feed
+        // ==========================================
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        function formatBanglaTime(timestamp) {
+            if (!timestamp) return '';
+            const d = new Date(timestamp);
+            return d.toLocaleString('bn-BD', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        window.renderMessages = function() {
+            const container = document.getElementById('messagesContainer');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const priorityFilter = document.getElementById('filterPriority').value;
+            const branchFilter = document.getElementById('filterBranch').value;
+
+            const filtered = allNotices.filter((n) => {
+                const matchPriority = (priorityFilter === 'all') || (n.priority === priorityFilter);
+                const matchBranch = (branchFilter === 'all') || (n.branch === branchFilter) || (n.branch === 'সকল ব্রাঞ্চ' && branchFilter !== 'all');
+                const matchQuery = !query || 
+                    (n.title || '').toLowerCase().includes(query) || 
+                    (n.body || '').toLowerCase().includes(query) || 
+                    (n.branch || '').toLowerCase().includes(query);
+                return matchPriority && matchBranch && matchQuery;
+            });
+
+            document.getElementById('noticeCount').textContent = filtered.length.toLocaleString('bn-BD');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-12 text-center border border-dashed border-slate-300 shadow-sm">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                            <i class="fa-regular fa-envelope-open"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-700">কোনো নোটিশ পাওয়া যায়নি</h3>
+                        <p class="text-sm text-slate-500 mt-1">বর্তমানে কোনো নোটিশ নেই অথবা আপনার সার্চ/ফিল্টারের সাথে কোনো নোটিশ মেলেনি।</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map((n) => {
+                let borderClass = "border-slate-200";
+                let badgeHTML = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">সাধারণ</span>`;
+                let headerBg = "bg-white";
+
+                if (n.priority === 'urgent') {
+                    borderClass = "border-amber-400 border-l-4";
+                    badgeHTML = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1"><i class="fa-solid fa-triangle-exclamation"></i> জরুরি</span>`;
+                    headerBg = "bg-amber-50/40";
+                } else if (n.priority === 'critical') {
+                    borderClass = "border-red-500 border-2 critical-card";
+                    badgeHTML = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white shadow-sm flex items-center gap-1"><i class="fa-solid fa-bell"></i> খুব জরুরি</span>`;
+                    headerBg = "bg-red-50/60";
+                }
+
+                const pinBadge = n.pinned ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-srblue-900 text-amber-300 flex items-center gap-1"><i class="fa-solid fa-thumbtack"></i> পিন করা</span>` : '';
+
+                const adminControls = isAdmin ? `
+                    <div class="flex items-center gap-1.5 ml-auto">
+                        <button onclick="togglePinNotice('${n.id}', ${!!n.pinned})" title="${n.pinned ? 'আনপিন করুন' : 'পিন করুন'}" class="p-2 rounded-lg text-xs font-medium border ${n.pinned ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'} transition cursor-pointer">
+                            <i class="fa-solid fa-thumbtack"></i>
+                        </button>
+                        <button onclick="openDeleteModal('${n.id}')" title="মুছে ফেলুন" class="p-2 rounded-lg text-xs font-medium bg-white text-red-600 border border-red-200 hover:bg-red-50 transition cursor-pointer">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                ` : '';
+
+                const imageBlock = n.imageUrl ? `
+                    <div class="mt-4">
+                        <img src="${escapeHTML(n.imageUrl)}" alt="Notice Image" onclick="openImageModal('${escapeHTML(n.imageUrl).replace(/'/g, "\\'")}')" onerror="this.style.display='none'" class="max-h-80 rounded-xl border border-slate-200 object-contain bg-slate-50 cursor-zoom-in hover:opacity-95 transition shadow-sm">
+                        <p class="text-[11px] text-slate-400 mt-1"><i class="fa-solid fa-magnifying-glass-plus"></i> বড় করে দেখতে ছবির ওপর ক্লিক করুন</p>
+                    </div>
+                ` : '';
+
+                const fileBlock = n.fileUrl ? `
+                    <div class="mt-4">
+                        <a href="${escapeHTML(n.fileUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-srblue-50 hover:bg-srblue-100 text-srblue-800 border border-srblue-200 font-semibold text-sm transition shadow-sm">
+                            <i class="fa-solid fa-file-arrow-down text-srblue-600"></i>
+                            ফাইল খুলুন / ডাউনলোড করুন
+                            <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-70"></i>
+                        </a>
+                    </div>
+                ` : '';
+
+                return `
+                    <article class="bg-white rounded-2xl border ${borderClass} shadow-sm hover:shadow-md transition overflow-hidden">
+                        <div class="px-5 py-3.5 ${headerBg} border-b border-slate-100 flex flex-wrap items-center gap-2">
+                            ${badgeHTML}
+                            ${pinBadge}
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
+                                <i class="fa-solid fa-location-dot text-srblue-600"></i>
+                                ${escapeHTML(n.branch || 'সকল ব্রাঞ্চ')}
+                            </span>
+                            ${adminControls}
+                        </div>
+
+                        <div class="p-5">
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">${escapeHTML(n.title)}</h3>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5 mb-3">
+                                <span><i class="fa-regular fa-clock mr-1"></i>${formatBanglaTime(n.createdAt)}</span>
+                                <span><i class="fa-regular fa-user mr-1"></i>${escapeHTML(n.author || 'হেড অফিস')}</span>
+                            </div>
+
+                            <p class="text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-wrap">${escapeHTML(n.body)}</p>
+
+                            ${imageBlock}
+                            ${fileBlock}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        };
+
+        // ==========================================
+        // Image Zoom Modal & Toast Helper
+        // ==========================================
+        window.openImageModal = function(src) {
+            document.getElementById('modalZoomImage').src = src;
+            document.getElementById('imageModal').classList.remove('hidden');
+        };
+
+        window.closeImageModal = function() {
+            document.getElementById('imageModal').classList.add('hidden');
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let bg = "bg-srblue-900 text-white border-srblue-700";
+            let icon = "fa-circle-info text-amber-400";
+            if (type === 'success') {
+                bg = "bg-emerald-700 text-white border-emerald-600";
+                icon = "fa-circle-check text-emerald-200";
+            } else if (type === 'error') {
+                bg = "bg-red-700 text-white border-red-600";
+                icon = "fa-circle-exclamation text-red-200";
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 ${bg}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Start App
+        initApp();
+    </script>
+</body>
+</html>
